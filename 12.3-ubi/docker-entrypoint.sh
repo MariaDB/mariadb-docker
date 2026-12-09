@@ -118,12 +118,14 @@ mysql_get_config() {
 }
 
 # Do a temporary startup of the MariaDB server, for init purposes
+# The temporary server runs without TLS: skip-ssl is passed after the
+# ssl-cert/ssl-key/ssl-ca options, which would otherwise turn it back on.
 docker_temp_server_start() {
 	"$@" --skip-networking --default-time-zone=SYSTEM --socket="${SOCKET}" --wsrep_on=OFF \
 		--expire-logs-days=0 \
 		--skip-slave-start \
 		--loose-innodb_buffer_pool_load_at_startup=0 \
-		--skip-ssl --ssl-cert='' --ssl-key='' --ssl-ca='' \
+		--ssl-cert='' --ssl-key='' --ssl-ca='' --skip-ssl \
 		&
 	declare -g MARIADB_PID
 	MARIADB_PID=$!
@@ -298,12 +300,16 @@ docker_setup_env() {
 }
 
 # Execute the client, use via docker_process_sql to handle root password
+# skip-ssl: the temporary server runs without TLS (see
+# docker_temp_server_start), while the client enables SSL by default.
 docker_exec_client() {
 	# args sent in can override this db, since they will be later in the command
 	if [ -n "$MYSQL_DATABASE" ]; then
 		set -- --database="$MYSQL_DATABASE" "$@"
 	fi
-	mariadb --protocol=socket -uroot -hlocalhost --socket="${SOCKET}" "$@"
+	mariadb --protocol=socket -uroot -hlocalhost --socket="${SOCKET}" \
+		--skip-ssl \
+		"$@"
 }
 
 # Execute sql script, passed via stdin
@@ -583,7 +589,9 @@ docker_mariadb_backup_system()
 	fi
 
 	mysql_note "Backing up system database to $backup_db"
-	if ! mariadb-dump --skip-lock-tables --replace --databases mysql --socket="${SOCKET}" | zstd > "${DATADIR}/${backup_db}"; then
+	if ! mariadb-dump --skip-lock-tables --replace --databases mysql --socket="${SOCKET}" \
+			--skip-ssl \
+			| zstd > "${DATADIR}/${backup_db}"; then
 		mysql_error "Unable backup system database for upgrade from $oldfullversion."
 	fi
 	mysql_note "Backing up complete"
@@ -631,7 +639,9 @@ EOSQL
 	fi
 
 	mysql_note "Starting mariadb-upgrade"
-	mariadb-upgrade --upgrade-system-tables
+	mariadb-upgrade \
+		--skip-ssl \
+		--upgrade-system-tables
 	mysql_note "Finished mariadb-upgrade"
 
 	mysql_note "Stopping temporary server"
