@@ -36,6 +36,20 @@ Run with:
 
 After this run, the changes are made and future runs can be made as you did them before.
 
+### Why does my initialization SQL fail when it contains emoji?
+
+If a UTF-8 SQL file in `/docker-entrypoint-initdb.d/` fails with
+`ERROR 1366: Incorrect string value`, check the character sets used by both
+the client connection and the destination column. Both must support
+four-byte UTF-8 characters.
+
+Add `SET NAMES utf8mb4;` near the top of each affected SQL file, before any
+statements that contain those characters. Make sure the destination column
+also uses `utf8mb4`, either explicitly or by inheriting the table's default.
+
+The entrypoint runs these initialization files only when it creates a new
+database in an empty data directory.
+
 ### I see a change merged here that hasn't shown up on Docker Hub yet?
 
 For more information about the full official images change life-cycle, see [the "An image's source changed in Git, now what?" FAQ entry](https://github.com/docker-library/faq#an-images-source-changed-in-git-now-what).
