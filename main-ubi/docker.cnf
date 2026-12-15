@@ -10,5 +10,8 @@ expire_logs_days=10
 [client-server]
 socket=/run/mariadb/mariadb.sock
 
+[mariadb-client]
+default-character-set=utf8mb4
+
 !includedir /etc/mysql/mariadb.conf.d
 !includedir /etc/mysql/conf.d

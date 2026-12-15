@@ -95,6 +95,12 @@ update_version()
 				sed -i -e '/character-set/d' "$dir/docker.cnf"
 			fi
 		fi
+		# UBI clients can default to latin1 even on newer server versions.
+		# Keep the client setting outside the server character-set filtering.
+		sed -i -e '/^!includedir \/etc\/mysql\/mariadb.conf.d$/i\
+[mariadb-client]\
+default-character-set=utf8mb4\
+' "$dir/docker.cnf"
 		sed -e "s!%%MARIADB_VERSION%%!${fullVersion%-*}!" MariaDB-ubi.repo > "$dir"/MariaDB.repo
 		cp openssl-fips.conf "$dir"
 	fi
@@ -142,6 +148,20 @@ update_version()
 			-e 's!reinstall!install!' \
 			"$dir/Dockerfile"
 	fi
+
+	# Older clients can negotiate utf8mb3 by default, which breaks imports
+	# containing four-byte UTF-8 characters. User option files can override
+	# this default because they are read after the bundled configuration.
+	case "$version" in
+		10.11|11.4)
+			if [ -z "$ubi" ]; then
+				sed -i -e '/^# Issue #327 Correct order/i\
+	printf "[mariadb-client]\\ndefault-character-set=utf8mb4\\n" > /etc/mysql/mariadb.conf.d/05-client-charset.cnf; \\
+' "$dir/Dockerfile"
+			fi
+			;;
+	esac
+
 	# Start using the new executable names
 	case "$version$ubi" in
 		10.11*)
