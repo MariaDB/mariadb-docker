@@ -12,5 +12,8 @@ character-set-collations=utf8mb4=uca1400_ai_ci # 11.3, 11.4
 [client-server]
 socket=/run/mariadb/mariadb.sock
 
+[mariadb-client]
+default-character-set=utf8mb4
+
 !includedir /etc/mysql/mariadb.conf.d
 !includedir /etc/mysql/conf.d

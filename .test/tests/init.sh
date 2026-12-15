@@ -62,6 +62,7 @@ test_docker_entrypoint_initdb() {
 	echo -e "Test: docker-entrypoint-initdb.d Initialization order is correct and processed\n"
 
 	initdb=$(prepare_initdb)
+	cp "$dir/fixtures/g-utf8mb4.sql" "${initdb}/"
 
 	runandwait \
 		-v "${initdb}":/docker-entrypoint-initdb.d:Z \
@@ -73,6 +74,9 @@ test_docker_entrypoint_initdb() {
 
 	init_sum=$(mariadbclient --skip-column-names -B -u ron -pscappers -P 3306 -h 127.0.0.1 --protocol tcp titan -e "select sum(i) from t1;")
 	[ "${init_sum}" = '1833' ] || die 'initialization order error'
+	local emoji_hex
+	emoji_hex=$(mariadbclient --skip-column-names -B -u ron -pscappers titan -e 'SELECT HEX(value) FROM init_utf8mb4')
+	[ "${emoji_hex}" = F09F9791 ] || die 'initialization did not preserve the four-byte UTF-8 character'
 	killoff
 	rm -rf "${initdb}"
 }
