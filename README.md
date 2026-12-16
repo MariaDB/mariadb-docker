@@ -67,6 +67,34 @@ But Alpine/Debian/Disto X supports this already? Sorry, we aren't going to compr
 
 If you need help with MariaDB Containers, the [MariaDB Containers](https://mariadb.com/docs/server/server-management/automated-mariadb-deployment-and-administration/docker-and-mariadb) section of the MariaDB Documentation contains lots of helpful info. Also see the [Getting Help with MariaDB](https://mariadb.com/docs/general-resources/community/community/faq/getting-help-with-mariadb) article.
 
+### Using mytop in Ubuntu-based images
+
+The image may include `mytop` without its Perl dependencies. For example, build
+a derived image with this Dockerfile for MariaDB 12.3:
+
+```dockerfile
+FROM mariadb:12.3
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libterm-readkey-perl libdbd-mysql-perl \
+    && rm -rf /var/lib/apt/lists/*
+```
+
+For MariaDB 13.0 and later, use `libdbd-mariadb-perl` in place of
+`libdbd-mysql-perl` if the image uses the MariaDB Perl driver. Use a package
+available in the base image's distribution repositories. UBI images use a
+different package manager and are outside this Ubuntu example.
+
+Build the image with `docker build -t mariadb-with-mytop .`, or set
+`build: .` on your MariaDB service in Compose. Once the container is running,
+start mytop with
+
+```sh
+docker exec -it mariadb mytop --prompt --user=root
+```
+
+Replace `mariadb` with the container name. Enter the database password when
+prompted and press `q` to quit.
+
 ## Reporting a Bug / Feature Request
 
 If you run into any bugs or have ideas on new features you can file bug reports and feature requests on the [MariaDB JIRA](https://jira.mariadb.org) instance. File them under the "MDEV" project and "Docker" component to make sure it goes to the correct people.
