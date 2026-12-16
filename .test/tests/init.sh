@@ -77,6 +77,30 @@ test_docker_entrypoint_initdb() {
 	rm -rf "${initdb}"
 }
 
+test_temp_server_tls_disabled() {
+	echo -e "Test: temporary server has TLS disabled during initialization\n"
+
+	runandwait \
+		-v "${dir}/init-tls.d":/docker-entrypoint-initdb.d:Z \
+		-e MARIADB_ROOT_PASSWORD=ssh \
+		-e MARIADB_DATABASE=tls_test \
+		"${image}"
+
+	local version have_ssl
+	version=$(mariadbclient --skip-column-names -B -u root -pssh -e 'SELECT VERSION()')
+	case "${version}" in
+		10.11.*)
+			# The 10.11 entrypoint does not disable TLS for the temporary server.
+			echo "Skipping TLS assertion for MariaDB ${version}"
+			killoff
+			return
+			;;
+	esac
+	have_ssl=$(mariadbclient --skip-column-names -B -u root -pssh tls_test -e 'SELECT value FROM init_tls')
+	[ "${have_ssl}" = DISABLED ] || die "temporary server have_ssl should be DISABLED, got ${have_ssl}"
+	killoff
+}
+
 test_mariadb_initdb_skip_tzinfo_empty() {
 	echo -e "Test: MARIADB_INITDB_SKIP_TZINFO=''\n"
 
