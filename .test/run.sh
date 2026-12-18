@@ -103,6 +103,7 @@ TEST_ORDER=(
 	mysql_initdb_skip_tzinfo_no_empty
 	secrets_via_file
 	docker_entrypoint_initdb
+	temp_server_tls_disabled
 	prefer_mariadb_names
 	mariadb_allow_empty_root_password_empty
 	mariadb_allow_empty_root_password_not_empty
