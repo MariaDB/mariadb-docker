@@ -87,20 +87,14 @@ update_version()
 		suite="${suites[$dir]:-$defaultSuiteUBI}"
 		fullVersion=$mariaVersion
 		if [[ $version = 10.* ]]; then
-			sed -e '/character-set-collations/d' docker.cnf > "$dir/docker.cnf"
+			sed -e '/^character-set-collations/d' docker.cnf > "$dir/docker.cnf"
 		else
-			sed -e '/collation-server/d' docker.cnf > "$dir/docker.cnf"
+			sed -e '/^collation-server/d' docker.cnf > "$dir/docker.cnf"
 			if [[ $version != 11.4 ]]; then
-				sed -i -e '/character-set-collations/d' "$dir/docker.cnf"
-				sed -i -e '/character-set/d' "$dir/docker.cnf"
+				sed -i -e '/^character-set-collations/d' "$dir/docker.cnf"
+				sed -i -e '/^character-set/d' "$dir/docker.cnf"
 			fi
 		fi
-		# UBI clients can default to latin1 even on newer server versions.
-		# Keep the client setting outside the server character-set filtering.
-		sed -i -e '/^!includedir \/etc\/mysql\/mariadb.conf.d$/i\
-[mariadb-client]\
-default-character-set=utf8mb4\
-' "$dir/docker.cnf"
 		sed -e "s!%%MARIADB_VERSION%%!${fullVersion%-*}!" MariaDB-ubi.repo > "$dir"/MariaDB.repo
 		cp openssl-fips.conf "$dir"
 	fi
@@ -153,7 +147,7 @@ default-character-set=utf8mb4\
 	# containing four-byte UTF-8 characters. User option files can override
 	# this default because they are read after the bundled configuration.
 	case "$version" in
-		10.11|11.4)
+		10.11*|11.4)
 			if [ -z "$ubi" ]; then
 				sed -i -e '/^# Issue #327 Correct order/i\
 	printf "[mariadb-client]\\ndefault-character-set=utf8mb4\\n" > /etc/mysql/mariadb.conf.d/05-client-charset.cnf; \\
