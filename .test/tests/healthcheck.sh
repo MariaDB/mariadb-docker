@@ -56,6 +56,22 @@ test_healthcheck_default_datadir() {
   healthcheck_as_mysql_fails "--no-defaults after --datadir reads no cnf" \
     --datadir=/var/lib/mysql --no-defaults --connect --innodb_initialized
 
+  # Paths passed to the client must remain a single argument.
+  docker exec --user mysql "${cid}" cp "${cnf}" "/tmp/health check.cnf"
+  healthcheck_as_mysql --defaults-extra-file="/tmp/health check.cnf" \
+    --connect --innodb_initialized \
+    || die "healthcheck should read an extra file with spaces"
+  docker exec --user mysql "${cid}" mkdir -p "/tmp/health data"
+  docker exec --user mysql "${cid}" cp "${cnf}" "/tmp/health data/.my-healthcheck.cnf"
+  healthcheck_as_mysql --datadir="/tmp/health data" --connect --innodb_initialized \
+    || die "healthcheck should read a datadir with spaces"
+
+  # Force the socket probe to fail so connect uses its TCP fallback.
+  docker exec --user mysql "${cid}" bash -c \
+    'printf "\n[client]\nsocket=/nonexistent\n" >> "$1"' _ "/tmp/health check.cnf"
+  healthcheck_as_mysql --defaults-extra-file="/tmp/health check.cnf" --connect \
+    || die "TCP fallback should read an extra file with spaces"
+
   killoff
 }
 
