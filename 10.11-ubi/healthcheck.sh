@@ -54,13 +54,29 @@ _resolve_extra_file()
 	fi
 }
 
-_process_sql()
+# Keep each option and its value in one argument, including paths with spaces.
+_client_defaults()
 {
 	_resolve_extra_file
-	mariadb ${nodefaults:+--no-defaults} \
-		${def['file']:+--defaults-file=${def['file']}} \
-		${extra_file:+--defaults-extra-file=${extra_file}} \
-		${def['group_suffix']:+--defaults-group-suffix=${def['group_suffix']}} \
+	client_options=()
+	if [ -n "$nodefaults" ]; then
+		client_options+=(--no-defaults)
+	fi
+	if [ -n "${def['file']}" ]; then
+		client_options+=("--defaults-file=${def['file']}")
+	fi
+	if [ -n "$extra_file" ]; then
+		client_options+=("--defaults-extra-file=$extra_file")
+	fi
+	if [ -n "${def['group_suffix']}" ]; then
+		client_options+=("--defaults-group-suffix=${def['group_suffix']}")
+	fi
+}
+
+_process_sql()
+{
+	_client_defaults
+	mariadb "${client_options[@]}" \
 		--protocol socket \
 		-B "$@"
 }
@@ -85,11 +101,8 @@ connect()
 			;;
 	esac
 	# falling back to tcp if there wasn't a connection answer.
-	_resolve_extra_file
-	s=$(mariadb ${nodefaults:+--no-defaults} \
-		${def['file']:+--defaults-file=${def['file']}} \
-		${extra_file:+--defaults-extra-file=${extra_file}}  \
-		${def['group_suffix']:+--defaults-group-suffix=${def['group_suffix']}}  \
+	_client_defaults
+	s=$(mariadb "${client_options[@]}" \
 		-h localhost --protocol tcp \
 		--skip-column-names --batch --skip-print-query-on-error \
 		-e 'select @@skip_networking' 2>&1)
