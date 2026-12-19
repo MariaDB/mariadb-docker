@@ -111,6 +111,15 @@ update_version()
 		tcmallocUbuntuPkgName="libtcmalloc-minimal4t64"
 	fi
 
+	local mytopPackages=''
+	if [ -z "$ubi" ]; then
+		case "$version" in
+			13.*|1[4-9].*|[2-9][0-9].*)
+				mytopPackages=' libterm-readkey-perl libdbd-mariadb-perl'
+				;;
+		esac
+	fi
+
 	cp "Dockerfile${ubi}.template" "${dir}/Dockerfile"
 
 	cp docker-entrypoint.sh healthcheck.sh "$dir/"
@@ -122,6 +131,7 @@ update_version()
 		-e 's!%%MARIADB_RELEASE_STATUS%%!'"$releaseStatus"'!g' \
 		-e 's!%%MARIADB_SUPPORT_TYPE%%!'"$supportType"'!g' \
 		-e 's!%%TCMALLOC_UBUNTU_PKG_NAME%%!'"$tcmallocUbuntuPkgName"'!g' \
+		-e 's!%%MYTOP_PACKAGES%%!'"$mytopPackages"'!g' \
 		-e 's!%%SUITE%%!'"$suite"'!g' \
 		-e 's!%%ARCHES%%! '"$arches"'!g' \
 		"$dir/Dockerfile"
