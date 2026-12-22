@@ -10,6 +10,23 @@ This is the Git repository of the [Docker Library "Official Image"](https://gith
 
 See [the Docker Hub page](https://hub.docker.com/_/mariadb/) for the full README on how to use this container image.
 
+### Why does the healthcheck fail after restoring a data directory?
+
+The default healthcheck uses credentials stored in `.my-healthcheck.cnf` in the
+data directory. A restore must preserve both this file and the matching
+database account. If the client reports that the config is world-writable,
+it ignores the file and may try connecting as root without a password.
+
+Check the file's ownership and permissions inside the container. Restore the
+original ownership and restrict access to the account running the healthcheck
+(for example, mode 600 when it owns the file). For network volumes, check the
+volume's UID and permission mapping as well.
+
+If the healthcheck account or config is missing, see the
+[`MARIADB_AUTO_UPGRADE` documentation](https://mariadb.com/docs/server/server-management/automated-mariadb-deployment-and-administration/docker-and-mariadb/mariadb-server-docker-official-image-environment-variables)
+before recreating the healthcheck credentials. Use a consistent database
+backup when restoring the data directory.
+
 ### How do I reset my database password?
 
 [One useful way](https://github.com/MariaDB/mariadb-docker/issues/365#issuecomment-816367940) to do this is to create an `initfile.sql` file that contains (to cover all bases) something like the following:
