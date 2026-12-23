@@ -115,6 +115,7 @@ TEST_ORDER=(
 	jemalloc
 	tcmalloc
 	mariadbupgrade
+	mariadbupgrade_custom_socket
 	encryption
 	binlog
 	validate_master_env
