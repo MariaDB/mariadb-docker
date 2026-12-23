@@ -81,6 +81,35 @@ test_mariadbupgrade() {
 	docker volume rm m57
 }
 
+test_mariadbupgrade_custom_socket() {
+	echo -e "Test: MARIADB_AUTO_UPGRADE with a socket only set on the server command line\n"
+
+	local socket=/var/lib/mysql/custom.sock
+	local vol=v$RANDOM
+	docker volume create "$vol"
+
+	runandwait -v "$vol":/var/lib/mysql:Z \
+		-e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=1 \
+		"${image}" --socket="$socket"
+
+	# {mysql,mariadb}_upgrade_info, depending on version
+	docker exec "$cid" sh -c 'sed -i -e "s/^[0-9]*/5/" /var/lib/mysql/*_upgrade_info' \
+		|| die "unable to fake an older version"
+	killoff
+
+	runandwait -v "$vol":/var/lib/mysql:Z \
+		-e MARIADB_AUTO_UPGRADE=1 \
+		"${image}" --socket="$socket"
+
+	docker logs "$cid" 2>&1 | grep 'Finished mariadb-upgrade' \
+		|| die "mariadb-upgrade didn't complete with a custom socket"
+	docker exec "$cid" sh -c '! grep "^5\." /var/lib/mysql/*_upgrade_info' \
+		|| die "upgrade info still has the old version"
+
+	killoff
+	docker volume rm "$vol"
+}
+
 test_backup_restore() {
 	echo -e "Test: Backup/Restore\n"
 
