@@ -128,6 +128,7 @@ TEST_ORDER=(
 	mariadb_user_host
 	healthcheck_default_datadir
 	healthcheck_custom_datadir
+	healthcheck_quoted_password
 )
 
 if [ "$list_tests" -eq 1 ]; then
