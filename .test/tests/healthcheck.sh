@@ -59,6 +59,16 @@ test_healthcheck_default_datadir() {
   killoff
 }
 
+test_healthcheck_quoted_password() {
+  runandwait -e MARIADB_ROOT_PASSWORD=soverysecret \
+    -v "${dir}"/pwgen/pwgen:/usr/local/bin/pwgen:z "${image}"
+
+  healthcheck_as_mysql --connect --innodb_initialized \
+    || die "a password in double quotes should be read from the cnf as it is"
+
+  killoff
+}
+
 test_healthcheck_custom_datadir() {
   local datadir=/var/lib/mysql/data
 
